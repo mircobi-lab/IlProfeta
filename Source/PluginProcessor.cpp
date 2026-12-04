@@ -48,7 +48,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
     // GENERALE
     F ("glide", "Glide", d.glide); B ("unison", "Unison", d.unison); B ("release", "Release", d.release);
     C ("voices", "Voci", { "5 VOCI", "10 VOCI" }, 0);
-    F ("vintage", "Vintage", d.vintage); F ("velf", "Velocity filtro", d.velFilter); F ("vela", "Velocity amp", d.velAmp);
+    F ("vintage", "Vintage", d.vintage); F ("toll", "Tolleranza componenti", d.tolerance); F ("velf", "Velocity filtro", d.velFilter); F ("vela", "Velocity amp", d.velAmp);
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { "bend", 1 }, "Bend", NormalisableRange<float> (1.f, 12.f, 1.f), 2.f, semis));
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { "tune", 1 }, "Accordatura", NormalisableRange<float> (-1.f, 1.f), 0.f,
                                                   AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return (v > 0 ? "+" : "") + String (roundToInt (v * 100)) + " ct"; })));
@@ -167,7 +167,7 @@ Params IlProfetaProcessor::readParams()
     s.cutoff = f ("cutoff"); s.res = f ("res"); s.envAmt = f ("envamt"); s.kbd = i ("kbd"); s.filterType = i ("ftype");
     s.fA = f ("fa"); s.fD = f ("fd"); s.fS = f ("fs"); s.fR = f ("fr"); s.aA = f ("aa"); s.aD = f ("ad"); s.aS = f ("as"); s.aR = f ("ar");
     s.glide = f ("glide"); s.unison = b ("unison"); s.release = b ("release"); s.voices = i ("voices") == 1 ? 10 : 5;
-    s.vintage = f ("vintage"); s.velFilter = f ("velf"); s.velAmp = f ("vela"); s.bendRange = f ("bend"); s.tune = f ("tune");
+    s.vintage = f ("vintage"); s.tolerance = f ("toll"); s.velFilter = f ("velf"); s.velAmp = f ("vela"); s.bendRange = f ("bend"); s.tune = f ("tune");
     s.spread = f ("spread"); s.volume = f ("volume");
     return s;
 }

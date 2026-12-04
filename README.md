@@ -32,7 +32,8 @@ xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/IlProfeta.vst3 ~/Li
 - **FILTRO**: frequenza, risonanza fino all'autooscillazione, quantità d'inviluppo, inseguimento della tastiera (spento, metà, intero). FILTRO A satura di più ed è più morbido in risonanza; FILTRO B è più pulito e perde bassi quando la risonanza sale.
 - **INVILUPPO FILTRO** e **INVILUPPO AMP**: ADSR.
 - **ESECUZIONE**: quanto la velocity agisce su filtro e volume, escursione del pitch bend (1-12 semitoni), accordatura fine.
-- **GENERALE**: glide, VINTAGE (ogni voce un po' stonata e diversa dalle altre, con una lenta deriva), SPAZIO (voci sparse nello stereo), volume, UNISON (tutte le voci su una nota), RELEASE (spento: le note si chiudono subito), 5 o 10 voci.
+- **GENERALE**: glide, VINTAGE (ogni voce un po' stonata e diversa dalle altre, con una lenta deriva), TOLLERANZA (vedi sotto), SPAZIO (voci sparse nello stereo), volume, UNISON (tutte le voci su una nota), RELEASE (spento: le note si chiudono subito), 5 o 10 voci.
+- **TOLLERANZA**: simula condensatori e resistenze fuori valore. Ogni voce riceve i suoi difetti quando parte da ferma: la rampa del dente di sega non perfettamente diritta (armonici pari), l'impulso non proprio al 50%, un errore di inseguimento tra i due oscillatori che cambia lungo la tastiera (battimenti diversi in ogni zona). A ogni ciclo aggiunge un sync che scatta con un filo di ritardo variabile e non riporta la fase proprio a zero, un filo di VCO B che passa nella frequenza di A, una piccola instabilità d'intonazione e una perdita tra i canali del mixer. A zero gli oscillatori sono perfetti; il valore di partenza è 3,5.
 - 22 suoni di fabbrica originali MBStudio91, più INIT. CARICA e SALVA lavorano con file `.profeta` nella cartella `Documenti/MBStudio91/IlProfeta`.
 - **PANIC**: spegne subito tutte le voci.
 

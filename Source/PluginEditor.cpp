@@ -6,7 +6,7 @@ using namespace ilprofeta;
 
 namespace
 {
-constexpr int W = 1440, H = 586;
+constexpr int W = 1500, H = 586;
 constexpr int knobW = 66, knobH = 74, btnW = 60, btnH = 24, gap = 16;
 const char* amber = "ffffb020";
 const char* blue = "ff3d8bff";
@@ -87,7 +87,7 @@ IlProfetaEditor::IlProfetaEditor (IlProfetaProcessor& p)
                           { choice ("kbd"), choice ("ftype") }, 2 });
     sections.push_back ({ "INVILUPPO FILTRO", 282, 1, { knob ("fa", "ATTACCO"), knob ("fd", "DECADIM."), knob ("fs", "SOSTEGNO"), knob ("fr", "RILASCIO") }, {} });
     sections.push_back ({ "INVILUPPO AMP", 282, 1, { knob ("aa", "ATTACCO"), knob ("ad", "DECADIM."), knob ("as", "SOSTEGNO"), knob ("ar", "RILASCIO") }, {} });
-    sections.push_back ({ "GENERALE", 282, 1, { knob ("glide", "GLIDE"), knob ("vintage", "VINTAGE"), knob ("spread", "SPAZIO"), knob ("volume", "VOLUME") },
+    sections.push_back ({ "GENERALE", 352, 1, { knob ("glide", "GLIDE"), knob ("vintage", "VINTAGE"), knob ("toll", "TOLLERANZA"), knob ("spread", "SPAZIO"), knob ("volume", "VOLUME") },
                           { toggle ("unison", "UNISON", amber), toggle ("release", "RELEASE"), choice ("voices") } });
 
     keyboard.setAvailableRange (24, 96);

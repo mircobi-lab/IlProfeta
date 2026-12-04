@@ -30,6 +30,7 @@ struct Params
     float aA = 0, aD = 0.4f, aS = 1, aR = 0.3f;
     // generali
     float glide = 0; bool unison = false, release = true; int voices = 5;
+    float tolerance = 0.35f;     // componenti imprecisi: sync, forme d'onda, inseguimento, perdite tra oscillatori
     float vintage = 0.3f, velFilter = 0, velAmp = 0, bendRange = 2, tune = 0, volume = 0.8f, spread = 0;
 };
 
@@ -68,6 +69,8 @@ private:
         // carattere vintage: ogni voce un po' diversa
         float detuneA = 0, detuneB = 0, cutOffset = 0, envScale = 1, drift = 0, driftTarget = 0;
         float pan = 0;
+        // tolleranze dei componenti, fisse per ogni voce
+        float sawCurveA = 0, sawCurveB = 0, pwOffA = 0, pwOffB = 0, syncReset = 0, trackA = 0, trackB = 0;
     };
     Voice* pickVoice (int note);
     void startVoice (Voice&, int note, int vel, bool legato);

@@ -87,6 +87,12 @@ void Synth::startVoice (Voice& x, int note, int vel, bool legato)
         x.detuneA = uni (rng) * .08f * vt; x.detuneB = uni (rng) * .08f * vt;     // fino a 8 centesimi
         x.cutOffset = uni (rng) * .25f * vt;                                       // fino a un quarto d'ottava
         x.envScale = 1.f + uni (rng) * .15f * vt;
+        // condensatori e resistenze fuori valore: ogni voce ha i suoi piccoli difetti
+        const float tl = prm.tolerance;
+        x.sawCurveA = uni (rng) * .12f * tl; x.sawCurveB = uni (rng) * .12f * tl;     // rampa non perfettamente lineare
+        x.pwOffA = uni (rng) * .03f * tl; x.pwOffB = uni (rng) * .03f * tl;            // impulso non perfettamente al 50%
+        x.syncReset = (.5f + .5f * uni (rng)) * .05f * tl;                             // il condensatore non si scarica del tutto
+        x.trackA = uni (rng) * .04f * tl; x.trackB = uni (rng) * .04f * tl;            // fino a 4 centesimi per ottava di errore
     }
 }
 
@@ -169,7 +175,9 @@ float Synth::renderVoice (Voice& x, float lfoMod, float noise, float wheelAmt, f
     const float pm = fe * pmEnvAmt + x.outB * pmBAmt;
 
     // ---- VCO B: polyBLEP classico
-    float semB = (p.kbdB ? base : 60.f - 69.f + p.tune) + p.freqB + p.fineB + x.detuneB + (p.wmFreqB ? wm * 12.f : 0.f);
+    const float tl = p.tolerance;
+    float semB = (p.kbdB ? base : 60.f - 69.f + p.tune) + p.freqB + p.fineB + x.detuneB + (p.wmFreqB ? wm * 12.f : 0.f)
+                 + x.trackB * (x.pitch - 60.f) / 12.f + uni (rng) * .004f * tl;
     double hzB = 440.0 * std::pow (2.0, semB / 12.0);
     if (p.lowFreqB) hzB /= 256.0;                                  // modo bassa frequenza: B diventa un LFO per voce
     const double dtB = std::clamp (hzB / sr, 1e-7, .45);
@@ -178,11 +186,11 @@ float Synth::renderVoice (Voice& x, float lfoMod, float noise, float wheelAmt, f
     if (x.phB >= 1.0) { x.phB -= 1.0; wrapB = true; }
     const double tB = x.phB;
     float ob = 0;
-    if (p.sawB) ob += (float) (2.0 * tB - 1.0) - blep (tB, dtB);
+    if (p.sawB) ob += (float) (2.0 * tB - 1.0) + x.sawCurveB * (float) (4.0 * tB * (1.0 - tB) - 2.0 / 3.0) - blep (tB, dtB);
     if (p.triB) ob += (float) (tB < .5 ? 4 * tB - 1 : 3 - 4 * tB);
     if (p.pulseB)
     {
-        const float pwT = std::clamp (.02f + .96f * p.pwB + (p.wmPwB ? wm * .4f : 0.f), .02f, .98f);
+        const float pwT = std::clamp (.02f + .96f * p.pwB + x.pwOffB + (p.wmPwB ? wm * .4f : 0.f), .02f, .98f);
         x.pwSmB += (pwT - x.pwSmB) * .01f;
         float sq = tB < x.pwSmB ? 1.f : -1.f;
         sq += blep (tB, dtB);
@@ -192,12 +200,14 @@ float Synth::renderVoice (Voice& x, float lfoMod, float noise, float wheelAmt, f
     x.outB = ob;
 
     // ---- VCO A: salti corretti a posteriori (un campione di ritardo), cosi' anche il sync resta pulito
-    float semA = base + p.freqA + x.detuneA + (p.pmFreqA ? pm * 48.f : 0.f) + (p.wmFreqA ? wm * 12.f : 0.f);
+    float semA = base + p.freqA + x.detuneA + (p.pmFreqA ? pm * 48.f : 0.f) + (p.wmFreqA ? wm * 12.f : 0.f)
+                 + x.trackA * (x.pitch - 60.f) / 12.f + uni (rng) * .004f * tl
+                 + x.outB * .03f * tl;                          // un filo di B che passa nella frequenza di A
     const double hzA = 440.0 * std::pow (2.0, semA / 12.0);
     const double dtA = std::clamp (hzA / sr, 1e-6, .45);
     float pwT;
     {
-        float target = .02f + .96f * p.pwA;
+        float target = .02f + .96f * p.pwA + x.pwOffA;
         if (p.pmPwA) target += pm * .45f;
         if (p.wmPwA) target += wm * .4f;
         target = std::clamp (target, .02f, .98f);
@@ -216,12 +226,15 @@ float Synth::renderVoice (Voice& x, float lfoMod, float noise, float wheelAmt, f
     double ph = old + dtA;
     if (p.sync && wrapB)
     {
-        const double since = tB / dtB;
+        // sync imperfetto: il reset arriva con un filo di ritardo variabile e non riporta la fase proprio a zero
+        const double since = std::clamp (tB / dtB - (.5 + .5 * uni (rng)) * .3 * tl, 0.0, .999);
         double pre = old + (1.0 - since) * dtA;
         if (pre >= 1.0) pre -= 1.0;
+        const double reset = std::clamp ((double) x.syncReset + uni (rng) * .01 * tl, 0.0, .2);
         const float sawBefore = (float) (2.0 * pre - 1.0), pulBefore = pre < pwT ? 1.f : -1.f;
-        event (gSaw * (-1.f - sawBefore) + gPul * (1.f - pulBefore), since);
-        ph = since * dtA;
+        const float sawAfter = (float) (2.0 * reset - 1.0);
+        event (gSaw * (sawAfter - sawBefore) + gPul * (1.f - pulBefore), since);
+        ph = reset + since * dtA;
         if (ph >= pwT) event (gPul * -2.f, (ph - pwT) / dtA);
     }
     else
@@ -235,12 +248,13 @@ float Synth::renderVoice (Voice& x, float lfoMod, float noise, float wheelAmt, f
         }
     }
     x.phA = ph;
-    const float naiveA = gSaw * (float) (2.0 * ph - 1.0) + gPul * (ph < pwT ? 1.f : -1.f);
+    const float naiveA = gSaw * ((float) (2.0 * ph - 1.0) + x.sawCurveA * (float) (4.0 * ph * (1.0 - ph) - 2.0 / 3.0)) + gPul * (ph < pwT ? 1.f : -1.f);
     const float oa = x.prevA + corrPrev;
     x.prevA = naiveA + corrCur;
 
     // ---- MIXER
-    float sig = oa * p.mixA * p.mixA + ob * p.mixB * p.mixB * .9f + noise * p.mixNoise * p.mixNoise * 1.2f;
+    float sig = oa * p.mixA * p.mixA + ob * p.mixB * p.mixB * .9f + noise * p.mixNoise * p.mixNoise * 1.2f
+                + (oa + ob) * .006f * tl;                       // perdita tra i canali del mixer, anche a manopola chiusa
 
     // ---- FILTRO a 4 poli
     const float velF = 1.f - p.velFilter * (1.f - x.vel);
