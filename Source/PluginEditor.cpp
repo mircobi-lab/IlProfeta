@@ -170,6 +170,17 @@ void IlProfetaEditor::resized()
 void IlProfetaEditor::paint (juce::Graphics& g)
 {
     ui::paintChassis (g, getLocalBounds());
+    // livrea: linea in alto che ricorda lo strumento originale (legno di noce del mobile del Prophet-5)
+    {
+        struct Part { juce::Colour c; float weight; };
+        const Part parts[] = { { juce::Colour (0xff6b4429), 1.f } };
+        const float w = (float) getWidth(), h = 4.f;
+        float total = 0.f, x = 0.f;
+        for (const auto& pt : parts) total += pt.weight;
+        for (const auto& pt : parts) { const float pw = w * pt.weight / total; g.setColour (pt.c); g.fillRect (x, 0.f, pw + 1.f, h); x += pw; }
+        g.setColour (juce::Colour (0xff8a5c3a)); g.fillRect (0.f, 0.f, w, 1.f);   // filo di luce
+        g.setColour (juce::Colours::black.withAlpha (.6f)); g.fillRect (0.f, h, w, 1.f);
+    }
     ui::paintBrand (g, header.withWidth (380).reduced (0, 8).toFloat(), "IL PROFETA");
     // LED delle voci
     {
